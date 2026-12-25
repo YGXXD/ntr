@@ -39,36 +39,36 @@ template <class Key, class Value, class Hash, class Allocator>
 NTR_INLINE typename nhash_map<Key, Value, Hash, Allocator>::mapped_type&
 nhash_map<Key, Value, Hash, Allocator>::at(const key_type& key)
 {
-    uint32_t position = hash_table_type::find_position(key);
-    NTR_DASSERT(position != _capacity,
+    iterator it = hash_table_type::find(key);
+    NTR_DASSERT(it != hash_table_type::end(),
                 "nhash_map<Key, Value, Hash, Allocator>::at : invalid key");
-    return _buckets[position].value.second;
+    return it->second;
 }
 
 template <class Key, class Value, class Hash, class Allocator>
 NTR_INLINE const typename nhash_map<Key, Value, Hash, Allocator>::mapped_type&
 nhash_map<Key, Value, Hash, Allocator>::at(const key_type& key) const
 {
-    uint32_t position = hash_table_type::find_position(key);
-    NTR_DASSERT(position != _capacity,
+    iterator it = hash_table_type::find(key);
+    NTR_DASSERT(it != hash_table_type::end(),
                 "nhash_map<Key, Value, Hash, Allocator>::at : invalid key");
-    return _buckets[position].value.second;
+    return it->second;
 }
 
 template <class Key, class Value, class Hash, class Allocator>
 NTR_INLINE typename nhash_map<Key, Value, Hash, Allocator>::mapped_type&
 nhash_map<Key, Value, Hash, Allocator>::operator[](const key_type& key)
 {
-    uint32_t position = hash_table_type::insert_impl(value_type(key, mapped_type()));
-    return _buckets[position].value.second;
+    iterator it = hash_table_type::insert(value_type(key, mapped_type()));
+    return it->second;
 }
 
 template <class Key, class Value, class Hash, class Allocator>
 NTR_INLINE const typename nhash_map<Key, Value, Hash, Allocator>::mapped_type&
 nhash_map<Key, Value, Hash, Allocator>::operator[](const key_type& key) const
 {
-    uint32_t position = hash_table_type::insert_impl(value_type(key, mapped_type()));
-    return _buckets[position].value.second;
+    iterator it = hash_table_type::insert(value_type(key, mapped_type()));
+    return it->second;
 }
 
 template <class Key, class Value, class Hash, class Allocator>
@@ -77,8 +77,8 @@ NTR_INLINE void
 nhash_map<Key, Value, Hash, Allocator>::forward_insert_or_assign(const key_type& key,
                                                                  ValueType&& value)
 {
-    uint32_t position = hash_table_type::insert_impl(value_type(key, mapped_type()));
-    _buckets[position].value.second = std::forward<ValueType>(value);
+    iterator it = hash_table_type::insert(value_type(key, mapped_type()));
+    it->second = std::forward<ValueType>(value);
 }
 
 } // namespace ntr

@@ -70,8 +70,8 @@ public:
     NTR_INLINE nhash_table& operator=(nhash_table&& other);
 
     void reserve(uint32_t new_capacity);
-    NTR_INLINE void insert(const value_type& value);
-    NTR_INLINE void insert(value_type&& value);
+    NTR_INLINE iterator insert(const value_type& value);
+    NTR_INLINE iterator insert(value_type&& value);
     bool remove(const key_type& key);
     NTR_INLINE bool remove(const iterator& it);
     NTR_INLINE bool contains(const key_type& key) const;
@@ -83,17 +83,16 @@ public:
     NTR_INLINE iterator end() const;
 
 protected:
-    NTR_INLINE uint32_t insert_impl(value_type&& value);
-    NTR_INLINE uint32_t find_position(const key_type& key) const;
-
     uint32_t _size;
     uint32_t _capacity;
     bucket_type* _buckets;
 
 private:
     template <class ValueType>
-    NTR_INLINE void forward_insert(ValueType&& value);
-    NTR_INLINE bool probe_locate(const key_type& key, uint32_t& position, uint16_t& distance) const;
+    NTR_INLINE iterator forward_insert(ValueType&& value);
+    NTR_INLINE uint32_t find_position(const key_type& key) const;
+    NTR_INLINE bool probe_locate(const key_type& key, uint32_t& position,
+                                 uint16_t& distance) const;
 };
 
 } // namespace ntr

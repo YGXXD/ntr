@@ -33,9 +33,6 @@ class nhash_map : public nhash_table<nhash_map_table_traits<Key, Value>, Hash, A
     using hash_table_type::hash_table_type;
     using typename hash_table_type::value_type;
 
-    using hash_table_type::_buckets;
-    using hash_table_type::_capacity;
-
 public:
     using typename hash_table_type::iterator;
     using typename hash_table_type::key_type;
