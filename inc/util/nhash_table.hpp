@@ -83,8 +83,8 @@ public:
     NTR_INLINE iterator end() const;
 
 protected:
-    uint32_t insert_force(value_type&& value);
-    uint32_t find_position(const key_type& key) const;
+    NTR_INLINE uint32_t insert_impl(value_type&& value);
+    NTR_INLINE uint32_t find_position(const key_type& key) const;
 
     uint32_t _size;
     uint32_t _capacity;
@@ -93,6 +93,7 @@ protected:
 private:
     template <class ValueType>
     NTR_INLINE void forward_insert(ValueType&& value);
+    NTR_INLINE bool probe_locate(const key_type& key, uint32_t& position, uint16_t& distance) const;
 };
 
 } // namespace ntr

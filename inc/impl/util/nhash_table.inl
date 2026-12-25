@@ -179,7 +179,7 @@ void nhash_table<TableTraits, Hash, Allocator>::reserve(uint32_t new_capacity)
         {
             if (old_buckets[i].valid)
             {
-                insert_force(std::move(old_buckets[i].value));
+                insert_impl(std::move(old_buckets[i].value));
                 if (!std::is_trivially_copyable_v<value_type>)
                     old_buckets[i].value.~value_type();
             }
@@ -300,14 +300,20 @@ nhash_table<TableTraits, Hash, Allocator>::end() const
 }
 
 template <class TableTraits, class Hash, class Allocator>
-uint32_t nhash_table<TableTraits, Hash, Allocator>::insert_force(value_type&& value)
+uint32_t nhash_table<TableTraits, Hash, Allocator>::insert_impl(value_type&& value)
 {
+    uint32_t position;
+    uint16_t distance;
+    if (probe_locate(get_key(value), position, distance))
+        return position;
     if (_size >= _capacity * 4 / 5)
+    {
         reserve(nhash_table_growth_capacity(_capacity));
+        probe_locate(get_key(value), position, distance);
+    }
 
+    uint32_t insert_position = position;
     value_type insert_value(std::move(value));
-    uint32_t position = Hash()(get_key(insert_value)) % _capacity;
-    uint16_t distance = 0;
     while (true)
     {
         if (!_buckets[position].valid)
@@ -319,7 +325,7 @@ uint32_t nhash_table<TableTraits, Hash, Allocator>::insert_force(value_type&& va
             _buckets[position].valid = 1;
             _buckets[position].distance = distance;
             ++_size;
-            return position;
+            return insert_position;
         }
         if (distance > _buckets[position].distance)
         {
@@ -335,20 +341,29 @@ template <class TableTraits, class Hash, class Allocator>
 uint32_t
 nhash_table<TableTraits, Hash, Allocator>::find_position(const key_type& key) const
 {
-    if (_size == 0)
-        return _capacity;
-    uint32_t position = Hash()(key) % _capacity;
-    uint16_t distance = 0;
+    uint32_t position;
+    uint16_t distance;
+    return probe_locate(key, position, distance) ? position : _capacity;
+}
+
+template <class TableTraits, class Hash, class Allocator>
+NTR_INLINE bool nhash_table<TableTraits, Hash, Allocator>::probe_locate(
+    const key_type& key, uint32_t& position, uint16_t& distance) const
+{
+    if (_capacity == 0)
+        return false;
+    position = Hash()(key) % _capacity;
+    distance = 0;
     while (_buckets[position].valid)
     {
         if (get_key(_buckets[position].value) == key)
-            return position;
+            return true;
         if (distance > _buckets[position].distance)
-            break;
+            return false;
         position = (position + 1) % _capacity;
         ++distance;
-    };
-    return _capacity;
+    }
+    return false;
 }
 
 template <class TableTraits, class Hash, class Allocator>
@@ -356,16 +371,12 @@ template <class ValueType>
 NTR_INLINE void
 nhash_table<TableTraits, Hash, Allocator>::forward_insert(ValueType&& value)
 {
-    uint32_t position = find_position(get_key(value));
-    if (position == _capacity)
+    if constexpr (std::is_rvalue_reference_v<ValueType>)
+        insert_impl(std::forward<ValueType>(value));
+    else
     {
-        if constexpr (std::is_rvalue_reference_v<ValueType>)
-            insert_force(std::forward<ValueType>(value));
-        else
-        {
-            value_type value_copy(std::forward<ValueType>(value));
-            insert_force(std::move(value_copy));
-        }
+        value_type value_copy(std::forward<ValueType>(value));
+        insert_impl(std::move(value_copy));
     }
 }
 
