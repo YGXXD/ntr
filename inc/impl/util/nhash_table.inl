@@ -179,7 +179,7 @@ void nhash_table<TableTraits, Hash, Allocator>::reserve(uint32_t new_capacity)
         {
             if (old_buckets[i].valid)
             {
-                insert_impl(std::move(old_buckets[i].value));
+                insert(std::move(old_buckets[i].value));
                 if (!std::is_trivially_copyable_v<value_type>)
                     old_buckets[i].value.~value_type();
             }
@@ -190,15 +190,17 @@ void nhash_table<TableTraits, Hash, Allocator>::reserve(uint32_t new_capacity)
 }
 
 template <class TableTraits, class Hash, class Allocator>
-NTR_INLINE void nhash_table<TableTraits, Hash, Allocator>::insert(const value_type& value)
+NTR_INLINE typename nhash_table<TableTraits, Hash, Allocator>::iterator
+nhash_table<TableTraits, Hash, Allocator>::insert(const value_type& value)
 {
-    forward_insert(value);
+    return forward_insert(value);
 }
 
 template <class TableTraits, class Hash, class Allocator>
-NTR_INLINE void nhash_table<TableTraits, Hash, Allocator>::insert(value_type&& value)
+NTR_INLINE typename nhash_table<TableTraits, Hash, Allocator>::iterator
+nhash_table<TableTraits, Hash, Allocator>::insert(value_type&& value)
 {
-    forward_insert(std::move(value));
+    return forward_insert(std::move(value));
 }
 
 template <class TableTraits, class Hash, class Allocator>
@@ -300,12 +302,14 @@ nhash_table<TableTraits, Hash, Allocator>::end() const
 }
 
 template <class TableTraits, class Hash, class Allocator>
-uint32_t nhash_table<TableTraits, Hash, Allocator>::insert_impl(value_type&& value)
+template <class ValueType>
+NTR_INLINE typename nhash_table<TableTraits, Hash, Allocator>::iterator
+nhash_table<TableTraits, Hash, Allocator>::forward_insert(ValueType&& value)
 {
     uint32_t position;
     uint16_t distance;
     if (probe_locate(get_key(value), position, distance))
-        return position;
+        return iterator(_buckets + position, _buckets + _capacity);
     if (_size >= _capacity * 4 / 5)
     {
         reserve(nhash_table_growth_capacity(_capacity));
@@ -313,7 +317,7 @@ uint32_t nhash_table<TableTraits, Hash, Allocator>::insert_impl(value_type&& val
     }
 
     uint32_t insert_position = position;
-    value_type insert_value(std::move(value));
+    value_type insert_value(std::forward<ValueType>(value));
     while (true)
     {
         if (!_buckets[position].valid)
@@ -325,7 +329,7 @@ uint32_t nhash_table<TableTraits, Hash, Allocator>::insert_impl(value_type&& val
             _buckets[position].valid = 1;
             _buckets[position].distance = distance;
             ++_size;
-            return insert_position;
+            return iterator(_buckets + insert_position, _buckets + _capacity);
         }
         if (distance > _buckets[position].distance)
         {
@@ -338,7 +342,7 @@ uint32_t nhash_table<TableTraits, Hash, Allocator>::insert_impl(value_type&& val
 }
 
 template <class TableTraits, class Hash, class Allocator>
-uint32_t
+NTR_INLINE uint32_t
 nhash_table<TableTraits, Hash, Allocator>::find_position(const key_type& key) const
 {
     uint32_t position;
@@ -364,20 +368,6 @@ NTR_INLINE bool nhash_table<TableTraits, Hash, Allocator>::probe_locate(
         ++distance;
     }
     return false;
-}
-
-template <class TableTraits, class Hash, class Allocator>
-template <class ValueType>
-NTR_INLINE void
-nhash_table<TableTraits, Hash, Allocator>::forward_insert(ValueType&& value)
-{
-    if constexpr (std::is_rvalue_reference_v<ValueType>)
-        insert_impl(std::forward<ValueType>(value));
-    else
-    {
-        value_type value_copy(std::forward<ValueType>(value));
-        insert_impl(std::move(value_copy));
-    }
 }
 
 } // namespace ntr
