@@ -255,7 +255,6 @@ void nvector<Value, Allocator>::remove(uint32_t index)
 {
     if (index >= _size)
         return;
-    _datas[index].~value_type();
     if constexpr (std::is_trivially_copyable_v<value_type>)
     {
         if (index < _size - 1)

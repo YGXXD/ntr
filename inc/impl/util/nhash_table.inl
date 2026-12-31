@@ -211,9 +211,6 @@ bool nhash_table<TableTraits, Hash, Allocator>::remove(const key_type& key)
     {
         _buckets[position].valid = 0;
         _buckets[position].distance = 0;
-        if constexpr (!std::is_trivially_copyable_v<value_type>)
-            _buckets[position].value.~value_type();
-        --_size;
 
         uint32_t next_position = (position + 1) % _capacity;
         while (_buckets[next_position].valid && _buckets[next_position].distance > 0)
@@ -223,6 +220,9 @@ bool nhash_table<TableTraits, Hash, Allocator>::remove(const key_type& key)
             position = next_position;
             next_position = (next_position + 1) % _capacity;
         }
+        if constexpr (!std::is_trivially_copyable_v<value_type>)
+            _buckets[position].value.~value_type();
+        --_size;
         return true;
     }
     return false;
