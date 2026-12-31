@@ -69,9 +69,11 @@ template <typename U, typename>
 NTR_INLINE ntype_factory<ntype::etype::eclass, T>&
 ntype_factory<ntype::etype::eclass, T>::base_type()
 {
+    alignas(T) static char storage[sizeof(T)] = {};
     _type.add_base_type(
         nregistrar::get_type<U>(),
-        reinterpret_cast<ptrdiff_t>(static_cast<U*>(reinterpret_cast<T*>(1))) - 1);
+        reinterpret_cast<ptrdiff_t>(static_cast<U*>(reinterpret_cast<T*>(storage))) -
+            reinterpret_cast<ptrdiff_t>(storage));
     return *this;
 }
 
