@@ -12,12 +12,11 @@ namespace ntr
 
 ntype_ops_factory<void*>::ntype_ops_factory()
     : ops({ [](void* self_data) -> void { *static_cast<void**>(self_data) = nullptr; },
-            [](void* self_data, const void* const other_data) -> void {
-                *static_cast<void**>(self_data) = *static_cast<void* const*>(other_data);
-            }, [](void* self_data, void* other_data) -> void {
-                *static_cast<void**>(self_data) = *static_cast<void**>(other_data);
-            }, [](void* self_data) -> void {
-            } })
+            [](void* self_data, const void* const other_data) -> void
+{ *static_cast<void**>(self_data) = *static_cast<void* const*>(other_data); },
+            [](void* self_data, void* other_data) -> void
+{ *static_cast<void**>(self_data) = *static_cast<void**>(other_data); },
+            [](void* self_data) -> void {} })
 {
 }
 
