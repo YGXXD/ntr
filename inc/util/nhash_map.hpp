@@ -46,7 +46,6 @@ public:
     NTR_INLINE mapped_type& at(const key_type& key);
     NTR_INLINE const mapped_type& at(const key_type& key) const;
     NTR_INLINE mapped_type& operator[](const key_type& key);
-    NTR_INLINE const mapped_type& operator[](const key_type& key) const;
 
 private:
     template <class ValueType>
