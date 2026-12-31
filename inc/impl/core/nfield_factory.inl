@@ -66,7 +66,8 @@ nfield_factory::make_function(const ntype* parent_type, std::string_view name,
     std::function<nobject(const nvector<nwrapper>&)> function =
         [fun](const nvector<nwrapper>& arg_arr) -> nobject
     {
-        return function_call<Ret, Args...>(fun, arg_arr.begin());
+        return function_call<Ret, Args...>(fun, arg_arr.begin(),
+                                           std::make_index_sequence<sizeof...(Args)>());
     };
     return std::make_unique<nfunction>(
         parent_type, name, true, nregistrar::get_type<Ret>(),
@@ -84,9 +85,9 @@ nfield_factory::make_function(const ntype* parent_type, std::string_view name,
         [fun](const nvector<nwrapper>& arg_arr) -> nobject
     {
         return function_call<Ret, Args...>(
-            [instance = arg_arr.begin(), fun](Args... args) -> Ret {
-            return (instance->unwrap<ClassT&>().*fun)(std::forward<Args>(args)...);
-        }, ++arg_arr.begin());
+            [instance = arg_arr.begin(), fun](Args... args) -> Ret
+        { return (instance->unwrap<ClassT&>().*fun)(std::forward<Args>(args)...); },
+            ++arg_arr.begin(), std::make_index_sequence<sizeof...(Args)>());
     };
     return std::make_unique<nfunction>(
         parent_type, name, false, nregistrar::get_type<Ret>(),
@@ -104,9 +105,9 @@ nfield_factory::make_function(const ntype* parent_type, std::string_view name,
         [fun](const nvector<nwrapper>& arg_arr) -> nobject
     {
         return function_call<Ret, Args...>(
-            [instance = arg_arr.begin(), fun](Args... args) -> Ret {
-            return (instance->unwrap<const ClassT&>().*fun)(std::forward<Args>(args)...);
-        }, ++arg_arr.begin());
+            [instance = arg_arr.begin(), fun](Args... args) -> Ret
+        { return (instance->unwrap<const ClassT&>().*fun)(std::forward<Args>(args)...); },
+            ++arg_arr.begin(), std::make_index_sequence<sizeof...(Args)>());
     };
     return std::make_unique<nfunction>(
         parent_type, name, false, nregistrar::get_type<Ret>(),
@@ -122,15 +123,18 @@ NTR_INLINE nvector<const ntype*> nfield_factory::make_function_args()
     return std::move(args);
 }
 
-template <typename Ret, typename... Args, typename OP>
-NTR_INLINE nobject nfield_factory::function_call(OP op, nvector<nwrapper>::iterator it)
+template <typename Ret, typename... Args, typename OP, size_t... Is>
+NTR_INLINE nobject nfield_factory::function_call(OP op, nvector<nwrapper>::iterator it,
+                                                 std::index_sequence<Is...>)
 {
     if constexpr (std::is_reference_v<Ret>)
-        return nregistrar::get_type<Ret>()->ref_instance(op((it++)->unwrap<Args>()...));
+        return nregistrar::get_type<Ret>()->ref_instance(
+            op((it + Is)->unwrap<Args>()...));
     else if constexpr (!std::is_same_v<Ret, void>)
-        return nregistrar::get_type<Ret>()->move_instance(op((it++)->unwrap<Args>()...));
+        return nregistrar::get_type<Ret>()->move_instance(
+            op((it + Is)->unwrap<Args>()...));
     else
-        return (op((it++)->unwrap<Args>()...),
+        return (op((it + Is)->unwrap<Args>()...),
                 nregistrar::get_type<Ret>()->new_instance());
 }
 

@@ -50,8 +50,9 @@ private:
     template <typename... Args>
     static NTR_INLINE nvector<const ntype*> make_function_args();
 
-    template <typename Ret, typename... Args, typename OP>
-    static NTR_INLINE nobject function_call(OP op, nvector<nwrapper>::iterator it);
+    template <typename Ret, typename... Args, typename OP, size_t... Is>
+    static NTR_INLINE nobject function_call(OP op, nvector<nwrapper>::iterator it,
+                                            std::index_sequence<Is...>);
 };
 
 } // namespace ntr
