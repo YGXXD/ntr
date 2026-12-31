@@ -50,15 +50,17 @@ void nclass::remove_field(std::string_view name)
     auto it = _field_map.find(name);
     if (it != _field_map.end())
     {
-        if (it->second.first != nullptr)
+        const nfunction* function = it->second.first;
+        const nproperty* property = it->second.second;
+        _field_map.remove(it);
+        if (function != nullptr)
             _functions.remove(std::find_if(_functions.begin(), _functions.end(),
-                                           [&it](const auto& function)
-            { return it->second.first == function.get(); }));
+                                           [function](const auto& item)
+            { return function == item.get(); }));
         else
             _properties.remove(std::find_if(_properties.begin(), _properties.end(),
-                                            [&it](const auto& property)
-            { return it->second.second == property.get(); }));
-        _field_map.remove(it);
+                                            [property](const auto& item)
+            { return property == item.get(); }));
     }
 }
 
@@ -99,18 +101,12 @@ bool nclass::has_base_type(const nclass* type) const
 
 bool nclass::has_function(std::string_view name) const
 {
-    auto field_it = _field_map.find(name);
-    if (field_it == _field_map.end())
-        return false;
-    return field_it->second.first != nullptr;
+    return get_function(name) != nullptr;
 }
 
 bool nclass::has_property(std::string_view name) const
 {
-    auto field_it = _field_map.find(name);
-    if (field_it == _field_map.end())
-        return false;
-    return field_it->second.second != nullptr;
+    return get_property(name) != nullptr;
 }
 
 nobject nclass::call(std::string_view name, const nvector<nwrapper>& args) const

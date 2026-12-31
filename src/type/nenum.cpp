@@ -76,11 +76,12 @@ void nenum::remove_eitem(std::string_view name)
     auto it = _str_field_map.find(name);
     if (it != _str_field_map.end())
     {
-        _str_field_map.remove(it->second->name());
-        _enum_field_map.remove(it->second->value());
+        const neitem* item_ptr = it->second;
+        _str_field_map.remove(item_ptr->name());
+        _enum_field_map.remove(item_ptr->value());
         _eitems.remove(std::find_if(_eitems.begin(), _eitems.end(),
-                                    [&it](const auto& item)
-        { return item.get() == it->second; }));
+                                    [item_ptr](const auto& item)
+        { return item.get() == item_ptr; }));
     }
 }
 
