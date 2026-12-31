@@ -64,14 +64,6 @@ nhash_map<Key, Value, Hash, Allocator>::operator[](const key_type& key)
 }
 
 template <class Key, class Value, class Hash, class Allocator>
-NTR_INLINE const typename nhash_map<Key, Value, Hash, Allocator>::mapped_type&
-nhash_map<Key, Value, Hash, Allocator>::operator[](const key_type& key) const
-{
-    iterator it = hash_table_type::insert(value_type(key, mapped_type()));
-    return it->second;
-}
-
-template <class Key, class Value, class Hash, class Allocator>
 template <class ValueType>
 NTR_INLINE void
 nhash_map<Key, Value, Hash, Allocator>::forward_insert_or_assign(const key_type& key,
